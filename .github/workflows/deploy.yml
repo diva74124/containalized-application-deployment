@@ -23,7 +23,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::335451782262:role/github-actions-ecs-role
+          role-to-assume: arn:aws:iam::335451782262:role/github-action-ecs-role
           aws-region: us-east-1
 
       - id: ecr
