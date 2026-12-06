@@ -1,4 +1,5 @@
 name: Deploy to ECS
+
 on:
   push:
     branches: [main]
@@ -6,6 +7,13 @@ on:
 permissions:
   id-token: write
   contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: my-app
+  ECS_CLUSTER: my-app-cluster
+  ECS_SERVICE: my-app-task1-service
+  CONTAINER_NAME: my-app
 
 jobs:
   deploy:
@@ -15,16 +23,16 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/github-actions-ecs-role
+          role-to-assume: arn:aws:iam::335451782262:role/github-actions-ecs-role
           aws-region: us-east-1
 
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push
+      - name: Build and push image
         id: build
         run: |
-          IMAGE=${{ steps.ecr.outputs.registry }}/my-app:${{ github.sha }}
+          IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
           docker build -t $IMAGE .
           docker push $IMAGE
           echo "image=$IMAGE" >> $GITHUB_OUTPUT
@@ -33,12 +41,12 @@ jobs:
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
           task-definition: task-definition.json
-          container-name: my-app
+          container-name: ${{ env.CONTAINER_NAME }}
           image: ${{ steps.build.outputs.image }}
 
       - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.render.outputs.task-definition }}
-          service: my-app-task1-service
-          cluster: my-app-cluster
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
